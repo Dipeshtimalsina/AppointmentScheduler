@@ -1,0 +1,52 @@
+
+
+2026-02-09 15:14:50 - Payment Notification Received
+GET: Array
+(
+    [data] => eyJ0cmFuc2FjdGlvbl9jb2RlIjoiMDAwRTY2TyIsInN0YXR1cyI6IkNPTVBMRVRFIiwidG90YWxfYW1vdW50IjoiNzUwLjAiLCJ0cmFuc2FjdGlvbl91dWlkIjoiVEVTVC02OTg5ZWI2ZGE0NWQ1IiwicHJvZHVjdF9jb2RlIjoiRVBBWVRFU1QiLCJzaWduZWRfZmllbGRfbmFtZXMiOiJ0cmFuc2FjdGlvbl9jb2RlLHN0YXR1cyx0b3RhbF9hbW91bnQsdHJhbnNhY3Rpb25fdXVpZCxwcm9kdWN0X2NvZGUsc2lnbmVkX2ZpZWxkX25hbWVzIiwic2lnbmF0dXJlIjoiWnNHaXBUelRLZGcrcmpHeHVMZDM0WDFFeDh3eFJ2SU51THRXMzBuNWFCWT0ifQ==
+)
+
+POST: Array
+(
+)
+
+Processing Data: Array
+(
+    [transaction_code] => 000E66O
+    [status] => COMPLETE
+    [total_amount] => 750.0
+    [transaction_uuid] => TEST-6989eb6da45d5
+    [product_code] => EPAYTEST
+    [signed_field_names] => transaction_code,status,total_amount,transaction_uuid,product_code,signed_field_names
+    [signature] => ZsGipTzTKdg+rjGxuLd34X1Ex8wxRvINuLtW30n5aBY=
+)
+
+Signature Base: transaction_code=000E66O,status=COMPLETE,total_amount=750.0,transaction_uuid=TEST-6989eb6da45d5,product_code=EPAYTEST,signed_field_names=transaction_code,status,total_amount,transaction_uuid,product_code,signed_field_names
+Generated Sig: ZsGipTzTKdg+rjGxuLd34X1Ex8wxRvINuLtW30n5aBY=
+Received Sig: ZsGipTzTKdg+rjGxuLd34X1Ex8wxRvINuLtW30n5aBY=
+
+
+2026-02-10 03:09:28 - Payment Notification Received
+GET: Array
+(
+    [data] => eyJ0cmFuc2FjdGlvbl9jb2RlIjoiMDAwRTY5WSIsInN0YXR1cyI6IkNPTVBMRVRFIiwidG90YWxfYW1vdW50IjoiNzUwLjAiLCJ0cmFuc2FjdGlvbl91dWlkIjoiVEVTVC02OThhOTMyMWFkMDkxIiwicHJvZHVjdF9jb2RlIjoiRVBBWVRFU1QiLCJzaWduZWRfZmllbGRfbmFtZXMiOiJ0cmFuc2FjdGlvbl9jb2RlLHN0YXR1cyx0b3RhbF9hbW91bnQsdHJhbnNhY3Rpb25fdXVpZCxwcm9kdWN0X2NvZGUsc2lnbmVkX2ZpZWxkX25hbWVzIiwic2lnbmF0dXJlIjoiQVZlVVhyNXNDc3ozc3EyZFcvSllGckZXbXUxaTVzeUdsdThUV2xSOHBDOD0ifQ==
+)
+
+POST: Array
+(
+)
+
+Processing Data: Array
+(
+    [transaction_code] => 000E69Y
+    [status] => COMPLETE
+    [total_amount] => 750.0
+    [transaction_uuid] => TEST-698a9321ad091
+    [product_code] => EPAYTEST
+    [signed_field_names] => transaction_code,status,total_amount,transaction_uuid,product_code,signed_field_names
+    [signature] => AVeUXr5sCsz3sq2dW/JYFrFWmu1i5syGlu8TWlR8pC8=
+)
+
+Signature Base: transaction_code=000E69Y,status=COMPLETE,total_amount=750.0,transaction_uuid=TEST-698a9321ad091,product_code=EPAYTEST,signed_field_names=transaction_code,status,total_amount,transaction_uuid,product_code,signed_field_names
+Generated Sig: AVeUXr5sCsz3sq2dW/JYFrFWmu1i5syGlu8TWlR8pC8=
+Received Sig: AVeUXr5sCsz3sq2dW/JYFrFWmu1i5syGlu8TWlR8pC8=
