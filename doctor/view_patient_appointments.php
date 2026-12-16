@@ -2,6 +2,7 @@
 <?php
 session_start();
 
+// Check if the doctor is logged in
 if (!isset($_SESSION['doctor_id'])) {
     echo '<div class="text-red-500 p-4 bg-red-100 border border-red-400 rounded">Unauthorized access. Please log in as a doctor.</div>';
     exit();
@@ -20,7 +21,9 @@ if (!$user_id) {
 }
 
 // Fetch logged-in doctor's name
-$stmt_doctor_name = $conn->prepare("SELECT doctor_name FROM doctors_info WHERE doctor_id = ?");
+$stmt_doctor_name = $conn->prepare(
+    "SELECT doctor_name FROM doctors_info WHERE doctor_id = ?"
+);
 
 if (!$stmt_doctor_name) {
     die("Error preparing doctor name query: " . $conn->error);
@@ -35,11 +38,10 @@ $logged_in_doctor_name = $doctor_row['doctor_name'] ?? '';
 
 $stmt_doctor_name->close();
 
-// Verify whether this patient has appointments with the logged-in doctor
+// Verify that the patient has appointments with this doctor
 $auth_query = "SELECT COUNT(id) AS count
                FROM booked_appointments
-               WHERE user_id = ?
-               AND (doctor = ? OR doctor = ?)";
+               WHERE user_id = ? AND (doctor = ? OR doctor = ?)";
 
 $stmt_auth = $conn->prepare($auth_query);
 
@@ -47,7 +49,13 @@ if (!$stmt_auth) {
     die("Error preparing authorization query: " . $conn->error);
 }
 
-$stmt_auth->bind_param("iss", $user_id, $logged_in_doctor_name, $logged_in_doctor_id);
+$stmt_auth->bind_param(
+    "iss",
+    $user_id,
+    $logged_in_doctor_name,
+    $logged_in_doctor_id
+);
+
 $stmt_auth->execute();
 
 $auth_result = $stmt_auth->get_result();
@@ -82,14 +90,15 @@ if (!$user_result || $user_result->num_rows == 0) {
 $user = $user_result->fetch_assoc();
 $stmt->close();
 
-// Fetch appointments and comments for this patient and doctor
-$appointments_query = "SELECT ba.id AS appointment_id,
-                              ba.appointment_date,
-                              ba.appointment_time,
-                              ba.procedure_name,
-                              ba.status,
-                              ba.doctor,
-                              c.comment
+// Fetch appointments and comments
+$appointments_query = "SELECT
+                           ba.id AS appointment_id,
+                           ba.appointment_date,
+                           ba.appointment_time,
+                           ba.procedure_name,
+                           ba.status,
+                           ba.doctor,
+                           c.comment
                        FROM booked_appointments ba
                        LEFT JOIN comments c ON ba.id = c.appointment_id
                        WHERE ba.user_id = ?
@@ -104,7 +113,13 @@ if (!$stmt) {
     die("Error preparing appointments query: " . $conn->error);
 }
 
-$stmt->bind_param("iss", $user_id, $logged_in_doctor_name, $logged_in_doctor_id);
+$stmt->bind_param(
+    "iss",
+    $user_id,
+    $logged_in_doctor_name,
+    $logged_in_doctor_id
+);
+
 $stmt->execute();
 
 $result = $stmt->get_result();
@@ -120,233 +135,323 @@ if ($result && $result->num_rows > 0) {
 $stmt->close();
 $conn->close();
 
-$back_url = "dashboard.php?section=all_patients" .
-    ($selected_doctor ? '&doctor=' . urlencode($selected_doctor) : '');
+$back_url = "dashboard.php?section=all_patients";
+
+if ($selected_doctor) {
+    $back_url .= "&doctor=" . urlencode($selected_doctor);
+}
 ?>
 
-<div class="space-y-6">
+<!DOCTYPE html>
+<html lang="en">
 
-    <!-- Page Heading -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-        <div>
-            <h2 class="text-2xl md:text-3xl font-bold text-slate-800">
-                Patient Appointment History
-            </h2>
+    <title>Patient Appointments | MyAppointment</title>
 
-            <p class="text-sm text-slate-500 mt-1">
-                Review this patient's previous appointments and doctor comments.
-            </p>
-        </div>
+    <script src="https://cdn.tailwindcss.com"></script>
 
-        <a href="<?= htmlspecialchars($back_url) ?>"
-           class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-slate-200 text-slate-700 font-semibold rounded-lg hover:bg-slate-50 transition shadow-sm">
-            <i class="fas fa-arrow-left text-blue-600"></i>
-            Back to Patients
-        </a>
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
-    </div>
+    <style>
+        body {
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            background: #f3f6fc;
+        }
 
-    <!-- Patient Information -->
-    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 md:p-6">
+        .main-card {
+            box-shadow: 0 8px 30px rgba(15, 35, 75, 0.07);
+        }
 
-        <div class="flex items-center gap-4">
+        .table-container {
+            overflow-x: auto;
+            scrollbar-width: thin;
+        }
 
-            <div class="w-14 h-14 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-2xl flex-shrink-0">
-                <i class="fas fa-user"></i>
-            </div>
+        .table-container::-webkit-scrollbar {
+            height: 7px;
+        }
 
-            <div class="min-w-0">
+        .table-container::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
 
-                <p class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
-                    Patient Information
-                </p>
+        .back-button {
+            background: #2563eb;
+            transition: all 0.2s ease;
+        }
 
-                <h3 class="text-xl font-bold text-slate-800 break-words">
-                    <?= htmlspecialchars($user['name']) ?>
-                </h3>
+        .back-button:hover {
+            background: #1d4ed8;
+            transform: translateY(-1px);
+        }
+    </style>
+</head>
 
-                <p class="text-sm text-slate-500 mt-1 break-all">
-                    <i class="fas fa-envelope text-blue-500 mr-1"></i>
-                    <?= htmlspecialchars($user['email']) ?>
-                </p>
+<body class="min-h-screen p-4 sm:p-6 lg:p-8">
 
-            </div>
+    <div class="max-w-7xl mx-auto">
 
-        </div>
-
-    </div>
-
-    <!-- Appointment Records -->
-    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-
-        <div class="p-5 md:p-6 border-b border-slate-100 flex items-center justify-between gap-3">
+        <!-- Top Navigation -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
 
             <div>
-                <h3 class="text-lg font-bold text-slate-800">
-                    Appointment Records
-                </h3>
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-md">
+                        <i class="fas fa-calendar-check text-lg"></i>
+                    </div>
 
-                <p class="text-sm text-slate-500 mt-1">
-                    Appointments associated with your doctor account.
-                </p>
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-bold text-slate-800">
+                            MyAppointment
+                        </h1>
+                        <p class="text-sm text-slate-500">
+                            Doctor Portal
+                        </p>
+                    </div>
+                </div>
             </div>
 
-            <div class="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
-                <i class="fas fa-calendar-check"></i>
-            </div>
+            <a href="<?= htmlspecialchars($back_url) ?>"
+               class="back-button inline-flex items-center justify-center gap-2 text-white px-5 py-2.5 rounded-lg font-medium shadow-sm">
+                <i class="fas fa-arrow-left"></i>
+                Back to Patients
+            </a>
 
         </div>
 
-        <div class="p-5 md:p-6">
+        <!-- Main Content -->
+        <div class="main-card bg-white rounded-2xl border border-slate-200 overflow-hidden">
 
-            <?php if (empty($appointments)): ?>
+            <!-- Header -->
+            <div class="bg-gradient-to-r from-blue-900 to-blue-700 px-5 sm:px-8 py-6 text-white">
 
-                <div class="flex flex-col items-center justify-center text-center py-12">
-
-                    <div class="w-16 h-16 rounded-full bg-amber-50 text-amber-500 flex items-center justify-center text-2xl mb-4">
-                        <i class="fas fa-calendar-xmark"></i>
+                <div class="flex items-center gap-3 mb-3">
+                    <div class="w-12 h-12 rounded-xl bg-white bg-opacity-15 flex items-center justify-center">
+                        <i class="fas fa-user-injured text-xl"></i>
                     </div>
 
-                    <h3 class="text-lg font-bold text-slate-800 mb-2">
-                        No Appointment Records
-                    </h3>
+                    <div>
+                        <p class="text-blue-200 text-sm">
+                            Patient Appointment History
+                        </p>
 
-                    <p class="text-sm text-slate-500 max-w-md">
-                        No appointments found for this patient with you, excluding canceled and accepted appointments.
-                    </p>
+                        <h2 class="text-xl sm:text-2xl font-bold">
+                            <?= htmlspecialchars($user['name']) ?>
+                        </h2>
+                    </div>
+                </div>
 
-                    <a href="<?= htmlspecialchars($back_url) ?>"
-                       class="mt-5 inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition">
-                        <i class="fas fa-arrow-left"></i>
-                        Back to Patients
-                    </a>
+                <div class="flex flex-wrap items-center gap-2 text-sm text-blue-100">
+                    <i class="fas fa-envelope"></i>
+                    <span><?= htmlspecialchars($user['email']) ?></span>
+                </div>
+
+            </div>
+
+            <!-- Content -->
+            <div class="p-5 sm:p-8">
+
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-800">
+                            Appointment Records
+                        </h3>
+
+                        <p class="text-sm text-slate-500 mt-1">
+                            View this patient's appointment history and your comments.
+                        </p>
+                    </div>
+
+                    <?php if (!empty($appointments)): ?>
+                        <div class="inline-flex items-center gap-2 bg-blue-50 text-blue-700 px-4 py-2 rounded-lg text-sm font-semibold">
+                            <i class="fas fa-calendar-alt"></i>
+                            <?= count($appointments) ?> Appointments
+                        </div>
+                    <?php endif; ?>
 
                 </div>
 
-            <?php else: ?>
+                <?php if (empty($appointments)): ?>
 
-                <div class="overflow-x-auto rounded-lg border border-slate-200">
+                    <!-- Empty State -->
+                    <div class="border border-yellow-200 bg-yellow-50 rounded-xl p-8 text-center">
 
-                    <table class="min-w-[1050px] w-full text-sm">
+                        <div class="w-16 h-16 rounded-full bg-yellow-100 text-yellow-600 flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-calendar-times text-2xl"></i>
+                        </div>
 
-                        <thead class="bg-slate-50">
+                        <h3 class="text-lg font-bold text-slate-800 mb-2">
+                            No Appointments Found
+                        </h3>
 
-                            <tr>
-                                <th class="px-5 py-4 text-left text-xs font-bold uppercase tracking-wide text-slate-600">
-                                    Appt ID
-                                </th>
+                        <p class="text-sm text-slate-600 max-w-lg mx-auto">
+                            No appointments found for this patient with you
+                            (excluding canceled and accepted appointments).
+                        </p>
 
-                                <th class="px-5 py-4 text-left text-xs font-bold uppercase tracking-wide text-slate-600 min-w-[140px]">
-                                    Date
-                                </th>
+                        <a href="<?= htmlspecialchars($back_url) ?>"
+                           class="back-button inline-flex items-center gap-2 text-white px-5 py-2.5 rounded-lg font-medium mt-6">
+                            <i class="fas fa-arrow-left"></i>
+                            Back to Patients
+                        </a>
 
-                                <th class="px-5 py-4 text-left text-xs font-bold uppercase tracking-wide text-slate-600 min-w-[120px]">
-                                    Time
-                                </th>
+                    </div>
 
-                                <th class="px-5 py-4 text-left text-xs font-bold uppercase tracking-wide text-slate-600 min-w-[180px]">
-                                    Procedure
-                                </th>
+                <?php else: ?>
 
-                                <th class="px-5 py-4 text-left text-xs font-bold uppercase tracking-wide text-slate-600">
-                                    Status
-                                </th>
+                    <!-- Appointment Table -->
+                    <div class="table-container border border-slate-200 rounded-xl">
 
-                                <th class="px-5 py-4 text-left text-xs font-bold uppercase tracking-wide text-slate-600 min-w-[180px]">
-                                    Doctor
-                                </th>
+                        <table class="min-w-full divide-y divide-slate-200">
 
-                                <th class="px-5 py-4 text-left text-xs font-bold uppercase tracking-wide text-slate-600 min-w-[220px]">
-                                    Doctor Comment
-                                </th>
-                            </tr>
+                            <thead class="bg-slate-50">
 
-                        </thead>
+                                <tr class="text-xs uppercase tracking-wider text-slate-500">
 
-                        <tbody class="divide-y divide-slate-100">
+                                    <th class="px-5 py-4 text-left font-bold whitespace-nowrap">
+                                        Appointment ID
+                                    </th>
 
-                            <?php foreach ($appointments as $appointment): ?>
+                                    <th class="px-5 py-4 text-left font-bold whitespace-nowrap">
+                                        Date
+                                    </th>
 
-                                <?php
-                                $status = strtolower($appointment['status']);
-                                $status_classes = 'bg-slate-100 text-slate-700';
+                                    <th class="px-5 py-4 text-left font-bold whitespace-nowrap">
+                                        Time
+                                    </th>
 
-                                if ($status === 'completed') {
-                                    $status_classes = 'bg-green-100 text-green-700';
-                                } elseif ($status === 'pending') {
-                                    $status_classes = 'bg-amber-100 text-amber-700';
-                                } elseif ($status === 'accepted') {
-                                    $status_classes = 'bg-blue-100 text-blue-700';
-                                }
-                                ?>
+                                    <th class="px-5 py-4 text-left font-bold whitespace-nowrap">
+                                        Procedure
+                                    </th>
 
-                                <tr class="hover:bg-blue-50/40 transition">
+                                    <th class="px-5 py-4 text-left font-bold whitespace-nowrap">
+                                        Status
+                                    </th>
 
-                                    <td class="px-5 py-4 font-semibold text-slate-700 whitespace-nowrap">
-                                        #<?= htmlspecialchars($appointment['appointment_id']) ?>
-                                    </td>
+                                    <th class="px-5 py-4 text-left font-bold whitespace-nowrap">
+                                        Doctor
+                                    </th>
 
-                                    <td class="px-5 py-4 text-slate-600 whitespace-nowrap">
-                                        <i class="far fa-calendar text-blue-500 mr-2"></i>
-                                        <?= htmlspecialchars($appointment['appointment_date']) ?>
-                                    </td>
-
-                                    <td class="px-5 py-4 text-slate-600 whitespace-nowrap">
-                                        <i class="far fa-clock text-blue-500 mr-2"></i>
-                                        <?= htmlspecialchars($appointment['appointment_time']) ?>
-                                    </td>
-
-                                    <td class="px-5 py-4 text-slate-700">
-                                        <?= htmlspecialchars($appointment['procedure_name']) ?>
-                                    </td>
-
-                                    <td class="px-5 py-4">
-                                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold <?= $status_classes ?>">
-                                            <?= htmlspecialchars(ucfirst($appointment['status'])) ?>
-                                        </span>
-                                    </td>
-
-                                    <td class="px-5 py-4 text-slate-700">
-                                        <?= htmlspecialchars($appointment['doctor']) ?>
-                                    </td>
-
-                                    <td class="px-5 py-4 text-slate-600 min-w-[220px]">
-                                        <div class="whitespace-normal break-words">
-                                            <?= htmlspecialchars($appointment['comment'] ?? '') ?: '<span class="text-slate-400 italic">No comment</span>' ?>
-                                        </div>
-                                    </td>
+                                    <th class="px-5 py-4 text-left font-bold min-w-56">
+                                        Doctor Comment
+                                    </th>
 
                                 </tr>
 
-                            <?php endforeach; ?>
+                            </thead>
 
-                        </tbody>
+                            <tbody class="divide-y divide-slate-100">
 
-                    </table>
+                                <?php foreach ($appointments as $appointment): ?>
 
-                </div>
+                                    <tr class="hover:bg-blue-50 transition-colors">
 
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-5">
+                                        <td class="px-5 py-4 text-sm font-semibold text-blue-700 whitespace-nowrap">
+                                            #<?= htmlspecialchars($appointment['appointment_id']) ?>
+                                        </td>
 
-                    <p class="text-sm text-slate-500">
-                        Showing
-                        <strong class="text-slate-800"><?= count($appointments) ?></strong>
-                        appointment records
-                    </p>
+                                        <td class="px-5 py-4 text-sm text-slate-700 whitespace-nowrap">
+                                            <div class="flex items-center gap-2">
+                                                <i class="far fa-calendar text-blue-500"></i>
+                                                <?= htmlspecialchars($appointment['appointment_date']) ?>
+                                            </div>
+                                        </td>
 
-                    <a href="<?= htmlspecialchars($back_url) ?>"
-                       class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition">
-                        <i class="fas fa-arrow-left"></i>
-                        Back to Patients
-                    </a>
+                                        <td class="px-5 py-4 text-sm text-slate-700 whitespace-nowrap">
+                                            <div class="flex items-center gap-2">
+                                                <i class="far fa-clock text-blue-500"></i>
+                                                <?= htmlspecialchars($appointment['appointment_time']) ?>
+                                            </div>
+                                        </td>
 
-                </div>
+                                        <td class="px-5 py-4 text-sm text-slate-700 whitespace-nowrap">
+                                            <?= htmlspecialchars($appointment['procedure_name']) ?>
+                                        </td>
 
-            <?php endif; ?>
+                                        <td class="px-5 py-4 whitespace-nowrap">
 
+                                            <?php
+                                            $status = strtolower($appointment['status']);
+
+                                            $status_class = 'bg-slate-100 text-slate-700';
+
+                                            if ($status === 'completed') {
+                                                $status_class = 'bg-green-100 text-green-700';
+                                            } elseif ($status === 'pending') {
+                                                $status_class = 'bg-yellow-100 text-yellow-700';
+                                            } elseif ($status === 'confirmed') {
+                                                $status_class = 'bg-blue-100 text-blue-700';
+                                            } elseif ($status === 'accepted') {
+                                                $status_class = 'bg-indigo-100 text-indigo-700';
+                                            }
+                                            ?>
+
+                                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold <?= $status_class ?>">
+                                                <?= htmlspecialchars(ucfirst($appointment['status'])) ?>
+                                            </span>
+
+                                        </td>
+
+                                        <td class="px-5 py-4 text-sm text-slate-700 whitespace-nowrap">
+                                            <?= htmlspecialchars($appointment['doctor']) ?>
+                                        </td>
+
+                                        <td class="px-5 py-4 text-sm text-slate-600 min-w-56">
+                                            <?php if (!empty($appointment['comment'])): ?>
+
+                                                <div class="bg-blue-50 border border-blue-100 rounded-lg p-3">
+                                                    <i class="fas fa-comment-dots text-blue-500 mr-1"></i>
+                                                    <?= htmlspecialchars($appointment['comment']) ?>
+                                                </div>
+
+                                            <?php else: ?>
+
+                                                <span class="text-slate-400 italic">
+                                                    No comment available
+                                                </span>
+
+                                            <?php endif; ?>
+                                        </td>
+
+                                    </tr>
+
+                                <?php endforeach; ?>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    <!-- Bottom Navigation -->
+                    <div class="flex justify-end mt-6">
+
+                        <a href="<?= htmlspecialchars($back_url) ?>"
+                           class="back-button inline-flex items-center gap-2 text-white px-5 py-2.5 rounded-lg font-medium shadow-sm">
+                            <i class="fas fa-arrow-left"></i>
+                            Back to Patients
+                        </a>
+
+                    </div>
+
+                <?php endif; ?>
+
+            </div>
+
+        </div>
+
+        <!-- Footer -->
+        <div class="text-center text-xs text-slate-400 mt-6">
+            &copy; <?= date('Y') ?> MyAppointment. All rights reserved.
         </div>
 
     </div>
 
-</div>
+</body>
+</html>
