@@ -274,7 +274,7 @@ $conn->close();
             if (!doctor || !date) return;
 
             try {
-                const response = await fetch(`workspace_doctor_times.php?doctor_name=${encodeURIComponent(doctor)}&date=${date}`);
+                const response = await fetch(`/patients/workspace_doctor_times.php?doctor_name=${encodeURIComponent(doctor)}&date=${encodeURIComponent(date)}`);
                 if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
                 const html = await response.text();
                 availableTimesDiv.innerHTML = html;
