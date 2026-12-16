@@ -49,7 +49,7 @@ $conn->close();
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>MediBook - Login</title>
+    <title>MyAppointment - Login</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
     <style>
@@ -102,7 +102,7 @@ $conn->close();
     <nav class="bg-teal-700 p-4 text-white flex justify-between items-center fixed top-0 w-full z-10 shadow-md">
         <div class="flex items-center">
             <a href="#" class="text-xl font-bold mr-4 flex items-center">
-                <i class="fa-solid fa-briefcase-medical text-2xl mr-2"></i> MediBook
+                <i class="fa-solid fa-briefcase-medical text-2xl mr-2"></i> MyAppointment
             </a>
         </div>
         <div>
@@ -112,9 +112,9 @@ $conn->close();
                     Login <i class="fa fa-caret-down ml-1"></i>
                 </button>
                 <div id="loginDropdown" class="dropdown-content absolute text-white pt-1 rounded-md" onclick="event.stopPropagation()">
-                    <a href="/project_appointment/patients/login.php" class="hover:bg-teal-600 py-2 px-4 block whitespace-no-wrap rounded-t-md">Login as Patient</a>
-                    <a href="/project_appointment/doctor/login.php" class="hover:bg-teal-600 py-2 px-4 block whitespace-no-wrap">Login as Doctor</a>
-                    <a href="/project_appointment/admin/login.php" class="hover:bg-teal-600 py-2 px-4 block whitespace-no-wrap rounded-b-md">Login as Admin</a>
+                    <a href="/patients/login.php" class="hover:bg-teal-600 py-2 px-4 block whitespace-no-wrap rounded-t-md">Login as Patient</a>
+                    <a href="/doctor/login.php" class="hover:bg-teal-600 py-2 px-4 block whitespace-no-wrap">Login as Doctor</a>
+                    <a href="/admin/login.php" class="hover:bg-teal-600 py-2 px-4 block whitespace-no-wrap rounded-b-md">Login as Admin</a>
                 </div>
             </div>
             <a href="signup.php" class="mr-4 hover:text-teal-200">Register</a>
