@@ -221,7 +221,7 @@ if (isset($_GET['download_csv'])) {
             display: none;
         }
 
-        .dropdown:hover .dropdown-menu {
+        .dropdown:open .dropdown-menu {
             display: block;
         }
 
