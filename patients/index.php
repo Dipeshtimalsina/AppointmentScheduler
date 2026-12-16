@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MediBook - Clinic Home</title>
+    <title> MyAppointment </title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <style>
@@ -70,7 +70,7 @@
 
     <div class="flex justify-center items-center min-h-screen">
         <div class="bg-white p-10 rounded-2xl shadow-xl w-full max-w-md text-center mt-16">
-            <h1 class="text-3xl font-extrabold text-teal-700 mb-4">Welcome to MediBook</h1>
+            <h1 class="text-3xl font-extrabold text-teal-700 mb-4">Welcome to MyAppointment</h1>
             <p class="text-gray-700 mb-6">Book your appointment easily with our system.</p>
             <button onclick="redirectToBooking()" class="w-full bg-teal-700 text-white py-3 rounded-lg font-semibold hover:bg-teal-800 transition">
                 Book Your Appointment
