@@ -56,9 +56,9 @@
                     Login <i class="fa fa-caret-down ml-1"></i>
                 </button>
                 <div id="loginDropdown" class="dropdown-content absolute text-white pt-1 rounded-md" onclick="event.stopPropagation()">
-                    <a href="/project_appointment/patients/login.php" class="hover:bg-teal-600 py-2 px-4 block whitespace-no-wrap rounded-t-md">Login as Patient</a>
-                    <a href="/project_appointment/doctor/login.php" class="hover:bg-teal-600 py-2 px-4 block whitespace-no-wrap">Login as Doctor</a>
-                    <a href="/project_appointment/admin/login.php" class="hover:bg-teal-600 py-2 px-4 block whitespace-no-wrap rounded-b-md">Login as Admin</a>
+                    <a href="/patients/login.php" class="hover:bg-teal-600 py-2 px-4 block whitespace-no-wrap rounded-t-md">Login as Patient</a>
+                    <a href="/doctor/login.php" class="hover:bg-teal-600 py-2 px-4 block whitespace-no-wrap">Login as Doctor</a>
+                    <a href="/admin/login.php" class="hover:bg-teal-600 py-2 px-4 block whitespace-no-wrap rounded-b-md">Login as Admin</a>
                 </div>
             </div>
             <a href="signup.php" class="mr-4 hover:text-teal-200">Register</a>
