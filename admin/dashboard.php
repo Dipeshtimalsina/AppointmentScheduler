@@ -13,6 +13,7 @@ if (!isset($_SESSION['admin_id']) && !in_array($section, ['login', 'logout'])) {
     exit();
 }
 
+// Appointment filter handling
 if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['section']) && $_POST['section'] === 'appointments') {
     $type = $_POST['type'] ?? 'Today';
     $date = $_POST['date'] ?? '';
@@ -26,6 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['section']) && $_POST['
     exit();
 }
 
+// Update doctor timings
 if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['section']) && $_POST['section'] === 'timings' && isset($_POST['action']) && $_POST['action'] === 'update_general_timing') {
     $doctor_id = $conn->real_escape_string($_POST['doctor_id']);
     $start_time = $conn->real_escape_string($_POST['start_time']);
@@ -54,17 +56,20 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['section']) && $_POST['
     exit();
 }
 
+// Patient filter handling
 if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['section']) && $_POST['section'] === 'patients') {
     $doctor = $_POST['doctor'] ?? '';
     header("Location: dashboard.php?section=patients&doctor=" . urlencode($doctor));
     exit();
 }
 
+// Doctor filter handling
 if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['section']) && $_POST['section'] === 'doctors') {
     $status = $_POST['status'] ?? 'all';
     header("Location: dashboard.php?section=doctors&status=" . urlencode($status));
     exit();
 }
+
 
 // Dashboard Analysis Queries
 $current_date = date('Y-m-d');
@@ -122,6 +127,7 @@ $admin_name_display = "Admin";
 $timings_message = $_SESSION['timings_message'] ?? '';
 $timings_message_type = $_SESSION['timings_message_type'] ?? '';
 
+
 // CSV Download Logic
 if (isset($_GET['download_csv'])) {
     header('Content-Type: text/csv');
@@ -143,6 +149,7 @@ if (isset($_GET['download_csv'])) {
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -198,6 +205,8 @@ if (isset($_GET['download_csv'])) {
             font-size: 14px;
             font-weight: 500;
             transition: all 0.2s ease;
+            cursor: pointer;
+            width: 100%;
         }
 
         .sidebar-link:hover {
@@ -217,31 +226,75 @@ if (isset($_GET['download_csv'])) {
             font-size: 15px;
         }
 
-        .dropdown-menu {
-            display: none;
+        /* Doctors dropdown */
+        .dropdown {
+            position: relative;
+            width: 100%;
+            margin-bottom: 7px;
         }
 
-        .dropdown:open .dropdown-menu {
+        .dropdown-trigger {
+            margin-bottom: 0;
+            border: none;
+            background: transparent;
+            text-align: left;
+            font-family: inherit;
+        }
+
+        .dropdown-trigger .dropdown-arrow {
+            margin-left: auto;
+            width: auto;
+            font-size: 11px;
+            transition: transform 0.25s ease;
+        }
+
+        .dropdown.open .dropdown-arrow {
+            transform: rotate(180deg);
+        }
+
+        .dropdown-menu {
+            display: none;
+            position: static;
+            width: 100%;
+            padding: 7px 0 7px 32px;
+            margin-top: 5px;
+            background: rgba(4, 15, 43, 0.35);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .dropdown.open .dropdown-menu {
             display: block;
         }
 
         .dropdown-menu a {
-            display: block;
-            padding: 10px 15px 10px 47px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 12px;
+            margin: 2px 0;
+            border-radius: 8px;
             color: #cbd5e1;
-            font-size: 13px;
             text-decoration: none;
-            transition: 0.2s;
+            font-size: 13px;
+            transition: all 0.2s ease;
+        }
+
+        .dropdown-menu a i {
+            width: 15px;
+            font-size: 12px;
+            text-align: center;
         }
 
         .dropdown-menu a:hover {
-            color: white;
-            background: rgba(255, 255, 255, 0.1);
+            background: rgba(59, 130, 246, 0.25);
+            color: #ffffff;
         }
 
         .dropdown-menu a.active {
-            color: white;
-            background: rgba(59, 130, 246, 0.3);
+            background: #2563eb;
+            color: #ffffff;
+            font-weight: 600;
         }
 
         .avatar-circle {
@@ -381,7 +434,7 @@ if (isset($_GET['download_csv'])) {
             }
 
             .dropdown-menu {
-                position: relative !important;
+                position: static;
                 width: 100%;
             }
 
@@ -435,65 +488,79 @@ if (isset($_GET['download_csv'])) {
 
         <nav class="space-y-1">
 
+            <!-- Dashboard -->
             <a href="dashboard.php?section=dashboard"
-               data-section="dashboard"
                class="sidebar-link <?php echo $section === 'dashboard' ? 'active' : ''; ?>">
                 <i class="fas fa-th-large"></i>
                 Dashboard
             </a>
 
+            <!-- Appointments -->
             <a href="dashboard.php?section=appointments"
-               data-section="appointments"
                class="sidebar-link <?php echo $section === 'appointments' ? 'active' : ''; ?>">
                 <i class="fas fa-calendar-day"></i>
                 Appointments
             </a>
 
-            <div class="relative dropdown">
+            <!-- Doctors Dropdown -->
+            <div class="dropdown <?php echo in_array($section, ['doctors', 'change_password', 'forgot_password']) ? 'open' : ''; ?>">
 
-                <a href="#"
-                   class="sidebar-link <?php echo in_array($section, ['doctors', 'change_password', 'forgot_password']) ? 'active' : ''; ?>">
+                <button type="button"
+                        class="sidebar-link dropdown-trigger <?php echo in_array($section, ['doctors', 'change_password', 'forgot_password']) ? 'active' : ''; ?>"
+                        aria-expanded="<?php echo in_array($section, ['doctors', 'change_password', 'forgot_password']) ? 'true' : 'false'; ?>">
+
                     <i class="fas fa-user-md"></i>
-                    Doctors
-                    <i class="fas fa-chevron-down ml-auto text-xs"></i>
-                </a>
 
-                <div class="dropdown-menu absolute left-0 mt-1 w-full bg-[#142d63] rounded-lg shadow-lg z-20 overflow-hidden">
+                    <span>Doctors</span>
+
+                    <i class="fas fa-chevron-down dropdown-arrow"></i>
+
+                </button>
+
+                <div class="dropdown-menu">
 
                     <a href="dashboard.php?section=doctors"
                        class="<?php echo $section === 'doctors' ? 'active' : ''; ?>">
+
+                        <i class="fas fa-users-cog"></i>
                         Manage Doctors
+
                     </a>
 
-                    <a href="change_password.php"
-                       class="<?php echo $section === 'change_password' ? 'active' : ''; ?>">
+                    <a href="change_password.php">
+
+                        <i class="fas fa-key"></i>
                         Change Password
+
                     </a>
 
-                    <a href="forgot_password.php"
-                       class="<?php echo $section === 'forgot_password' ? 'active' : ''; ?>">
+                    <a href="forgot_password.php">
+
+                        <i class="fas fa-unlock-alt"></i>
                         Forgot Password
+
                     </a>
 
                 </div>
+
             </div>
 
+            <!-- Patients -->
             <a href="dashboard.php?section=patients"
-               data-section="patients"
                class="sidebar-link <?php echo $section === 'patients' ? 'active' : ''; ?>">
                 <i class="fas fa-users"></i>
                 Patients
             </a>
 
+            <!-- Timings -->
             <a href="dashboard.php?section=timings"
-               data-section="timings"
                class="sidebar-link <?php echo $section === 'timings' ? 'active' : ''; ?>">
                 <i class="fas fa-clock"></i>
                 Timings
             </a>
 
+            <!-- Reports -->
             <a href="dashboard.php?section=reports"
-               data-section="reports"
                class="sidebar-link <?php echo $section === 'reports' ? 'active' : ''; ?>">
                 <i class="fas fa-chart-bar"></i>
                 Reports
@@ -501,7 +568,8 @@ if (isset($_GET['download_csv'])) {
 
             <div class="border-t border-blue-800 my-5"></div>
 
-            <a href="logout.php" class="logout-link">
+            <!-- Logout -->
+            <a href="logout.php" id="logout-link" class="logout-link">
                 <i class="fas fa-sign-out-alt"></i>
                 Logout
             </a>
@@ -514,6 +582,7 @@ if (isset($_GET['download_csv'])) {
 
     </aside>
 
+
     <!-- Main Content -->
     <main class="flex-1 min-w-0 p-8">
 
@@ -521,10 +590,12 @@ if (isset($_GET['download_csv'])) {
 
             <!-- Top Header -->
             <div class="flex flex-wrap justify-between items-center gap-3 mb-8">
+
                 <div>
                     <p class="text-sm text-gray-500 mb-1">
                         Administration / <?php echo htmlspecialchars(ucfirst($section)); ?>
                     </p>
+
                     <h1 class="page-heading">
                         <?php
                         echo $section === 'dashboard'
@@ -535,23 +606,32 @@ if (isset($_GET['download_csv'])) {
                 </div>
 
                 <div class="bg-white border border-gray-200 rounded-xl px-4 py-3 flex items-center gap-3 shadow-sm">
+
                     <div class="w-9 h-9 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center">
                         <i class="fas fa-user-shield"></i>
                     </div>
+
                     <div>
                         <p class="text-sm font-semibold text-gray-800">Administrator</p>
                         <p class="text-xs text-gray-500">Control Panel</p>
                     </div>
+
                 </div>
+
             </div>
 
+
+            <!-- Timing Notification -->
             <?php if ($timings_message && $section !== 'timings'): ?>
 
                 <div class="mb-6 p-4 rounded-xl border <?php echo $timings_message_type === 'success' ? 'bg-green-50 text-green-700 border-green-200' : 'bg-red-50 text-red-700 border-red-200'; ?>">
+
                     <div class="flex items-center gap-2">
                         <i class="fas <?php echo $timings_message_type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'; ?>"></i>
+
                         <?php echo htmlspecialchars($timings_message); ?>
                     </div>
+
                 </div>
 
                 <?php
@@ -571,6 +651,7 @@ if (isset($_GET['download_csv'])) {
                         <h2 class="text-lg font-semibold text-gray-800">
                             Welcome to MyAppointment
                         </h2>
+
                         <p class="text-sm text-gray-500 mt-1">
                             Here's an overview of your appointment system.
                         </p>
@@ -629,20 +710,27 @@ if (isset($_GET['download_csv'])) {
                     </div>
 
                     <div class="content-card mt-7">
+
                         <div class="flex items-center gap-3 mb-2">
+
                             <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
                                 <i class="fas fa-chart-line"></i>
                             </div>
+
                             <div>
                                 <h3 class="font-semibold text-gray-800">System Overview</h3>
-                                <p class="text-xs text-gray-500">Quick summary of your clinic management system</p>
+                                <p class="text-xs text-gray-500">
+                                    Quick summary of your clinic management system
+                                </p>
                             </div>
+
                         </div>
 
                         <p class="text-sm text-gray-600 mt-4 leading-6">
                             Use the navigation menu to manage appointments, doctors, patients,
                             doctor timings, and system reports.
                         </p>
+
                     </div>
 
                 </div>
@@ -686,6 +774,7 @@ if (isset($_GET['download_csv'])) {
                     <div class="content-card mb-6">
 
                         <div class="flex items-center gap-3 mb-6">
+
                             <div class="w-11 h-11 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
                                 <i class="fas fa-chart-pie text-lg"></i>
                             </div>
@@ -694,34 +783,44 @@ if (isset($_GET['download_csv'])) {
                                 <h2 class="text-xl font-bold text-[#142d63]">
                                     Patient Statistics
                                 </h2>
+
                                 <p class="text-sm text-gray-500">
                                     Overview of patient and procedure records
                                 </p>
                             </div>
+
                         </div>
 
                         <div class="bg-blue-50 border border-blue-100 rounded-xl p-5 mb-7">
+
                             <p class="text-sm text-blue-700 font-medium mb-2">
                                 Total Patients
                             </p>
+
                             <p class="text-3xl font-bold text-[#142d63]">
                                 <?php echo $total_patients; ?>
                             </p>
+
                         </div>
 
                         <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+
                             <h3 class="text-lg font-semibold text-gray-800">
                                 Procedure Statistics
                             </h3>
 
                             <a href="?download_csv=1"
                                class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-lg text-sm font-semibold transition">
+
                                 <i class="fas fa-download"></i>
                                 Download CSV
+
                             </a>
+
                         </div>
 
                         <div class="overflow-x-auto rounded-xl border border-gray-200">
+
                             <table class="w-full text-left border-collapse">
 
                                 <thead>
@@ -732,6 +831,7 @@ if (isset($_GET['download_csv'])) {
                                 </thead>
 
                                 <tbody>
+
                                     <?php if (empty($procedure_counts)): ?>
 
                                         <tr>
@@ -745,23 +845,29 @@ if (isset($_GET['download_csv'])) {
                                         <?php foreach ($procedure_counts as $procedure => $count): ?>
 
                                             <tr class="border-b border-gray-100 hover:bg-blue-50 transition">
+
                                                 <td class="p-4 text-sm text-gray-700">
                                                     <?php echo htmlspecialchars($procedure); ?>
                                                 </td>
+
                                                 <td class="p-4 text-sm font-semibold text-[#142d63]">
                                                     <?php echo $count; ?>
                                                 </td>
+
                                             </tr>
 
                                         <?php endforeach; ?>
 
                                     <?php endif; ?>
+
                                 </tbody>
 
                             </table>
+
                         </div>
 
                     </div>
+
 
                     <div class="chart-container">
 
@@ -790,7 +896,7 @@ if (isset($_GET['download_csv'])) {
                 </div>
 
 
-            <!-- Other / Unimplemented Sections -->
+            <!-- Other Sections -->
             <?php else : ?>
 
                 <div id="<?php echo htmlspecialchars($section); ?>" class="section content-card">
@@ -812,22 +918,64 @@ if (isset($_GET['download_csv'])) {
     </main>
 
 
-    <!-- Chart and Existing Logout Script -->
+    <!-- JavaScript -->
     <script>
         document.addEventListener('DOMContentLoaded', function() {
 
+            // Doctors dropdown
+            const dropdowns = document.querySelectorAll('.dropdown');
+
+            dropdowns.forEach(function(dropdown) {
+
+                const trigger = dropdown.querySelector('.dropdown-trigger');
+
+                if (!trigger) return;
+
+                trigger.addEventListener('click', function(event) {
+
+                    event.preventDefault();
+
+                    const isOpen = dropdown.classList.contains('open');
+
+                    // Close other dropdowns
+                    dropdowns.forEach(function(otherDropdown) {
+                        otherDropdown.classList.remove('open');
+
+                        const otherTrigger = otherDropdown.querySelector('.dropdown-trigger');
+
+                        if (otherTrigger) {
+                            otherTrigger.setAttribute('aria-expanded', 'false');
+                        }
+                    });
+
+                    // Toggle clicked dropdown
+                    if (!isOpen) {
+                        dropdown.classList.add('open');
+                        trigger.setAttribute('aria-expanded', 'true');
+                    }
+
+                });
+
+            });
+
+
+            // Statistics Chart
             const ctx = document.getElementById('statsChart');
 
             if (ctx) {
+
                 new Chart(ctx.getContext('2d'), {
+
                     type: 'bar',
 
                     data: {
+
                         labels: ["Total Patients", <?php echo implode(',', array_map(function($proc) {
                             return '"' . addslashes($proc) . '"';
                         }, array_keys($procedure_counts))); ?>],
 
                         datasets: [{
+
                             label: 'Count',
 
                             data: [<?php echo $total_patients . ',' . implode(',', array_values($procedure_counts)); ?>],
@@ -842,10 +990,13 @@ if (isset($_GET['download_csv'])) {
                             ],
 
                             borderRadius: 6
+
                         }]
+
                     },
 
                     options: {
+
                         responsive: true,
                         maintainAspectRatio: true,
 
@@ -863,24 +1014,31 @@ if (isset($_GET['download_csv'])) {
                                 }
                             }
                         }
+
                     }
+
                 });
+
             }
 
+
+            // Logout confirmation
             const logoutLink = document.getElementById('logout-link');
 
             if (logoutLink) {
+
                 logoutLink.addEventListener('click', function(event) {
+
                     event.preventDefault();
 
                     const confirmation = confirm("Are you sure you want to log out?");
 
                     if (confirmation) {
-                        window.location.href = '../logout.php';
-                    } else {
-                        console.log("Logout canceled");
+                        window.location.href = logoutLink.href;
                     }
+
                 });
+
             }
 
         });
