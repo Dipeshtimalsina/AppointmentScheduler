@@ -9,59 +9,44 @@ unset($_SESSION['success']);
 unset($_SESSION['error']);
 ?>
 
-<div class="max-w-3xl mx-auto bg-white p-6 rounded-lg shadow border">
-    <h2 class="text-2xl font-bold text-teal-900 mb-6">Change Password</h2>
+<section class="w-full max-w-3xl mx-auto bg-white p-4 sm:p-6 lg:p-8 rounded-2xl shadow-sm border border-slate-200">
+    <div class="mb-6 sm:mb-8">
+        <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-4">
+            <i class="fa-solid fa-shield-halved text-xl"></i>
+        </div>
+        <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Change Password</h2>
+        <p class="text-sm text-slate-500 mt-1">Choose a strong password to keep your account secure.</p>
+    </div>
 
     <?php if ($error_message): ?>
-        <div class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-4 rounded">
+        <div role="alert" class="bg-red-50 border border-red-200 text-red-700 p-3 sm:p-4 mb-4 rounded-xl text-sm">
             <?= htmlspecialchars($error_message) ?>
         </div>
     <?php endif; ?>
 
     <?php if ($success_message): ?>
-        <div class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-4 rounded">
+        <div role="status" class="bg-green-50 border border-green-200 text-green-700 p-3 sm:p-4 mb-4 rounded-xl text-sm">
             <?= htmlspecialchars($success_message) ?>
         </div>
     <?php endif; ?>
 
-    <form method="POST" action="update_password.php" class="grid grid-cols-1 gap-4">
+    <form method="POST" action="update_password.php" class="grid grid-cols-1 gap-4 sm:gap-5">
         <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Current Password</label>
-            <input
-                type="password"
-                name="current_password"
-                required
-                class="w-full p-2 border rounded focus:outline-none focus:ring-2 focus:ring-teal-500"
-                placeholder="Enter your current password"
-            >
+            <label for="current-password" class="block text-sm font-medium text-slate-700 mb-1.5">Current Password</label>
+            <input id="current-password" type="password" name="current_password" required autocomplete="current-password" class="w-full px-3.5 py-3 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter your current password">
         </div>
         <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">New Password</label>
-            <input
-                type="password"
-                name="new_password"
-                required
-                class="w-full p-2 border rounded focus:outline-none focus:ring-2 focus:ring-teal-500"
-                placeholder="Enter a new password"
-            >
+            <label for="new-password" class="block text-sm font-medium text-slate-700 mb-1.5">New Password</label>
+            <input id="new-password" type="password" name="new_password" required autocomplete="new-password" class="w-full px-3.5 py-3 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter a new password">
         </div>
         <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Confirm New Password</label>
-            <input
-                type="password"
-                name="confirm_password"
-                required
-                class="w-full p-2 border rounded focus:outline-none focus:ring-2 focus:ring-teal-500"
-                placeholder="Re-enter the new password"
-            >
+            <label for="confirm-password" class="block text-sm font-medium text-slate-700 mb-1.5">Confirm New Password</label>
+            <input id="confirm-password" type="password" name="confirm_password" required autocomplete="new-password" class="w-full px-3.5 py-3 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Re-enter your new password">
         </div>
-        <div class="text-right mt-4">
-            <button
-                type="submit"
-                class="px-4 py-2 bg-teal-600 text-white rounded hover:bg-teal-700 transition"
-            >
-                Update Password
+        <div class="flex justify-end pt-2">
+            <button type="submit" class="w-full sm:w-auto inline-flex justify-center items-center gap-2 px-5 py-3 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition">
+                <i class="fa-solid fa-key"></i> Update Password
             </button>
         </div>
     </form>
-</div>
+</section>
