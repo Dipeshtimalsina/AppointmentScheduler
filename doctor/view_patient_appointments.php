@@ -189,6 +189,8 @@ if ($selected_doctor) {
             background: #1d4ed8;
             transform: translateY(-1px);
         }
+    
+        @media (max-width: 767px) { .container, main { width:100%; max-width:100%; padding-left:14px; padding-right:14px; } }
     </style>
 </head>
 
