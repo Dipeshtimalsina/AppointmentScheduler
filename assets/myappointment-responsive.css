@@ -177,3 +177,89 @@ main, section, article, aside { min-width: 0; }
         align-items: flex-start;
     }
 }
+
+
+/* Cross-portal consistency and small-screen safeguards */
+:root {
+    --ma-navy: #0b1730;
+    --ma-blue: #2563eb;
+    --ma-blue-dark: #1d4ed8;
+    --ma-page: #f3f6fc;
+    --ma-border: #e4eaf4;
+    --ma-muted: #64748b;
+}
+html { scroll-padding-top: 1rem; }
+body { color: #17233d; }
+a { overflow-wrap: anywhere; }
+button, input, select, textarea { max-width: 100%; }
+input, select, textarea {
+    min-height: 42px;
+    border-radius: 9px;
+}
+button, [role="button"], input[type="submit"] { min-height: 42px; }
+img { height: auto; }
+pre, code { max-width: 100%; overflow-wrap: anywhere; }
+canvas { max-width: 100%; }
+.table-responsive, .overflow-x-auto {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+.table-responsive table, .overflow-x-auto table {
+    min-width: 620px;
+}
+@media (max-width: 767px) {
+    .page-container, .page-wrap, .content-wrapper {
+        width: 100%;
+        max-width: 100%;
+        padding-left: 14px !important;
+        padding-right: 14px !important;
+    }
+    .auth-card, .login-card, .signup-card, .verify-card {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+    }
+    .topbar nav, header nav {
+        flex-wrap: wrap;
+        row-gap: 10px;
+    }
+    .topbar nav > div, header nav > div {
+        max-width: 100%;
+        flex-wrap: wrap;
+    }
+    .dashboard-layout, body.min-h-screen.flex.font-sans {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: clip;
+    }
+    .dashboard-layout > main, body.min-h-screen.flex.font-sans > main {
+        min-width: 0;
+        max-width: 100%;
+    }
+    main .grid, section .grid {
+        min-width: 0;
+    }
+    main form input, main form select, main form textarea,
+    section form input, section form select, section form textarea {
+        width: 100%;
+        min-width: 0;
+    }
+    main .flex.items-center, section .flex.items-center {
+        min-width: 0;
+    }
+    main .flex.items-center > *, section .flex.items-center > * {
+        min-width: 0;
+    }
+    .overflow-x-auto table, .table-responsive table { min-width: 600px; }
+}
+@media (max-width: 420px) {
+    .page-container, .page-wrap, .content-wrapper {
+        padding-left: 11px !important;
+        padding-right: 11px !important;
+    }
+    .overflow-x-auto table, .table-responsive table { min-width: 560px; }
+    h1 { overflow-wrap: anywhere; }
+}
