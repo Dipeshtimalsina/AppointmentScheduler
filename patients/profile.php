@@ -86,17 +86,17 @@ $stmt->close();
             form.addEventListener('submit', function(event) {
                 let isValid = true;
 
-                if (!nameInput.value.trim() || !/^[a-zA-Z\\s]+$/.test(nameInput.value.trim())) {
+                if (!nameInput.value.trim() || !/^[a-zA-Z\s]+$/.test(nameInput.value.trim())) {
                     alert('Name must contain only letters and spaces.');
                     isValid = false;
                 }
 
-                if (!emailInput.value.trim() || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(emailInput.value.trim())) {
+                if (!emailInput.value.trim() || !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(emailInput.value.trim())) {
                     alert('Please enter a valid email address.');
                     isValid = false;
                 }
 
-                if (!phoneInput.value.trim() || !/^\\d{10}$/.test(phoneInput.value.trim())) {
+                if (!phoneInput.value.trim() || !/^\d{10}$/.test(phoneInput.value.trim())) {
                     alert('Phone number must be exactly 10 digits.');
                     isValid = false;
                 }
