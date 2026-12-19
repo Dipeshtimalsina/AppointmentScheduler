@@ -34,8 +34,8 @@ unset($_SESSION['notification_message']);
 unset($_SESSION['notification_message_type']);
 ?>
 
-<div class="container mx-auto p-6 bg-white rounded-lg shadow-lg">
-    <h2 class="text-2xl font-bold mb-6 text-teal-900">Notifications</h2>
+<div class="container mx-auto w-full max-w-full p-3 sm:p-5 lg:p-6 bg-white rounded-xl shadow-sm border border-slate-200">
+    <h2 class="text-2xl font-bold mb-5 text-slate-900">Notifications</h2>
     <?php if ($notification_message): ?>
         <div class="mb-4 p-3 rounded-md <?php echo $notification_message_type === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'; ?>">
             <?php echo htmlspecialchars($notification_message); ?>
