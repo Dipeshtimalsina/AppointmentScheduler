@@ -66,3 +66,114 @@ main, section, article, aside { min-width: 0; }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Dashboard mobile layout fixes (admin + doctor portals) */
+@media (max-width: 767px) {
+    html, body { width: 100%; max-width: 100%; overflow-x: hidden; }
+
+    /* Admin dashboard uses a flex body; stack the sidebar above content. */
+    body.min-h-screen.flex.font-sans {
+        display: flex !important;
+        flex-direction: column !important;
+        min-height: 100vh;
+    }
+    body.min-h-screen.flex.font-sans > aside {
+        flex: 0 0 auto;
+        width: 100% !important;
+        min-height: 0 !important;
+        padding: 16px !important;
+    }
+    body.min-h-screen.flex.font-sans > aside > .text-center:first-child {
+        margin-bottom: 18px !important;
+    }
+    body.min-h-screen.flex.font-sans > aside nav {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: stretch;
+        gap: 7px;
+    }
+    body.min-h-screen.flex.font-sans > aside nav .dropdown {
+        grid-column: 1 / -1;
+        min-width: 0;
+    }
+    body.min-h-screen.flex.font-sans > aside nav .dropdown-trigger {
+        width: 100%;
+    }
+    body.min-h-screen.flex.font-sans > aside nav .logout-link {
+        grid-column: 1 / -1;
+        margin-top: 8px !important;
+    }
+    body.min-h-screen.flex.font-sans > main,
+    .dashboard-layout > main {
+        flex: 1 1 auto;
+        width: 100% !important;
+        min-width: 0;
+        padding: 16px !important;
+    }
+
+    /* Doctor portal */
+    .dashboard-layout { width: 100%; min-width: 0; }
+    .dashboard-layout > .sidebar {
+        flex: 0 0 auto;
+        width: 100% !important;
+        min-height: 0 !important;
+        padding: 16px !important;
+    }
+    .dashboard-layout > .sidebar .sidebar-nav {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+    }
+    .dashboard-layout > .sidebar .sidebar-nav > a {
+        min-width: 0;
+        min-height: 46px;
+        justify-content: flex-start;
+        overflow-wrap: anywhere;
+        margin-top: 0 !important;
+    }
+    .dashboard-layout > .sidebar .sidebar-nav > .logout-link {
+        grid-column: 1 / -1;
+        justify-content: center;
+    }
+
+    /* Prevent wide tables, forms and charts from stretching the viewport. */
+    main > *, main .max-w-7xl, main .section,
+    main .content-card, main .section-card, main .chart-container {
+        min-width: 0;
+        max-width: 100%;
+    }
+    main table {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+        white-space: nowrap;
+        -webkit-overflow-scrolling: touch;
+    }
+    main input, main select, main textarea {
+        max-width: 100%;
+        min-width: 0;
+    }
+    main button { max-width: 100%; }
+    main canvas { max-width: 100% !important; }
+    main .grid { min-width: 0; }
+    main .flex { min-width: 0; }
+}
+
+@media (max-width: 420px) {
+    body.min-h-screen.flex.font-sans > aside nav,
+    .dashboard-layout > .sidebar .sidebar-nav {
+        grid-template-columns: 1fr;
+    }
+    body.min-h-screen.flex.font-sans > aside nav .dropdown,
+    body.min-h-screen.flex.font-sans > aside nav .logout-link,
+    .dashboard-layout > .sidebar .sidebar-nav > .logout-link {
+        grid-column: auto;
+    }
+    body.min-h-screen.flex.font-sans > main,
+    .dashboard-layout > main {
+        padding: 12px !important;
+    }
+    main .flex.items-center.gap-3 { align-items: flex-start; }
+    main .flex.flex-wrap.justify-between {
+        align-items: flex-start;
+    }
+}
