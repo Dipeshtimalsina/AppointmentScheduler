@@ -18,11 +18,12 @@ $conn->close();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Book Appointment - MediBook</title>
+    <title>Book Appointment - MyAppointment</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="../assets/myappointment-responsive.css">
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -31,7 +32,7 @@ $conn->close();
         .dropdown-content {
             display: none;
             position: absolute;
-            background-color: #2d7b71;
+            background-color: #0b1730;
             min-width: 160px;
             box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
             z-index: 1;
@@ -43,13 +44,13 @@ $conn->close();
             text-decoration: none;
             display: block;
         }
-        .dropdown-content a:hover { background-color: #3a9688; }
+        .dropdown-content a:hover { background-color: #1d4ed8; }
         .show { display: block !important; }
         .payment-method { display: none; }
         .payment-option { transition: all 0.3s ease; }
         .payment-option:hover { transform: scale(1.02); }
         .payment-option.selected {
-            border-color: #2d7b71;
+            border-color: #0b1730;
             background-color: #f0fdfa;
         }
         .hidden-radio {
@@ -88,7 +89,7 @@ $conn->close();
             margin-bottom: 20px;
         }
         .modal-content button {
-            background-color: #2d7b71;
+            background-color: #0b1730;
             color: white;
             padding: 10px 20px;
             border: none;
@@ -97,11 +98,24 @@ $conn->close();
             transition: background-color 0.3s;
         }
         .modal-content button:hover {
-            background-color: #3a9688;
+            background-color: #1d4ed8;
+        }
+    
+        @media (max-width: 767px) {
+            nav { flex-wrap: wrap; gap: 12px; }
+            nav > div:last-child { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+            #available_times { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+            .payment-option { min-width: 0; }
+            main, form, .max-w-2xl { min-width: 0; max-width: 100%; }
+        }
+        @media (max-width: 420px) {
+            #available_times { grid-template-columns: 1fr !important; }
+            nav { padding: 12px !important; }
+            nav > div:last-child a { margin-right: 0 !important; }
         }
     </style>
 </head>
-<body class="flex justify-center items-center min-h-screen bg-gradient-to-br from-teal-100 to-white">
+<body class="flex justify-center items-center min-h-screen bg-gradient-to-br from-slate-100 to-white">
     <div id="errorModal" class="modal">
         <div class="modal-content">
             <p id="modalMessage">Please complete all required fields correctly.</p>
@@ -110,14 +124,14 @@ $conn->close();
     </div>
 
     <div class="bg-white p-10 rounded-2xl shadow-xl w-full max-w-lg mt-20">
-        <h2 class="text-3xl font-extrabold text-teal-700 mb-6 text-center">Book Your Appointment</h2>
+        <h2 class="text-3xl font-extrabold text-blue-600 mb-6 text-center">Book Your Appointment</h2>
 
         <form id="appointmentForm" action="book_appointments.php" method="post" class="space-y-5" novalidate>
 
             <div class="flex flex-col">
                 <label for="doctor" class="text-gray-700 font-semibold mb-1">Select Doctor</label>
                 <select id="doctor" name="doctor" required
-                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                     onchange="resetSelection(); showAvailableTimeSlots(); validateField(this, 'doctorError');">
                     <option value="" disabled selected>Select your doctor</option>
                     <?php
@@ -134,7 +148,7 @@ $conn->close();
             <div class="flex flex-col">
                 <label for="procedure" class="text-gray-700 font-semibold mb-1">Select Procedure</label>
                 <select id="procedure" name="procedure" required
-                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                     onchange="validateField(this, 'procedureError');">
                     <option value="" disabled selected>Select a procedure</option>
                     <option value="Chemical Peel">Chemical Peel</option>
@@ -155,12 +169,12 @@ $conn->close();
                 <label for="appointment_date" class="text-gray-700 font-semibold mb-1">Appointment Date</label>
                 <input type="text" id="appointment_date" name="appointment_date" required
                     placeholder="Select a date"
-                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                     onblur="validateField(this, 'dateError');">
                 <p id="dateError" class="text-red-500 text-sm mt-1 hidden">Please select a valid date.</p>
             </div>
 
-            <div id="available_times" class="grid grid-cols-4 gap-3 mt-4 bg-teal-50 p-4 rounded-lg shadow-inner hidden"></div>
+            <div id="available_times" class="grid grid-cols-4 gap-3 mt-4 bg-blue-50 p-4 rounded-lg shadow-inner hidden"></div>
             <p id="timeError" class="text-red-500 text-sm mt-1 hidden">Please select a time slot.</p>
 
             <input type="hidden" id="selected_time" name="selected_time">
@@ -187,7 +201,7 @@ $conn->close();
                 <p id="paymentError" class="text-red-500 text-sm mt-1 hidden">Please select a payment method.</p>
             </div>
 
-            <button type="submit" id="submitBtn" class="w-full bg-teal-700 text-white py-3 rounded-lg font-semibold hover:bg-teal-800 transition">
+            <button type="submit" id="submitBtn" class="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition">
                 Book Appointment
             </button>
         </form>
