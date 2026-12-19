@@ -1,8 +1,8 @@
 <?php
 include 'connectiondb.php';
 
-use PHPMailer\PHPMailer\PHPMailer;
-use PHPMailer\PHPMailer\Exception;
+use PHPMailer\\PHPMailer\\PHPMailer;
+use PHPMailer\\PHPMailer\\Exception;
 
 require '../PHPMailer/src/PHPMailer.php';
 require '../PHPMailer/src/SMTP.php';
@@ -11,15 +11,14 @@ require '../PHPMailer/src/Exception.php';
 $error = "";
 $success = "";
 date_default_timezone_set('Asia/Kathmandu');
-
 session_start();
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $name = $_POST['name'];
-    $gender = $_POST['gender'];
-    $email = $_POST['email'];
-    $phone = $_POST['phone'];
-    $password = $_POST['password'];
+    $name = trim($_POST['name'] ?? '');
+    $gender = $_POST['gender'] ?? '';
+    $email = trim($_POST['email'] ?? '');
+    $phone = trim($_POST['phone'] ?? '');
+    $password = $_POST['password'] ?? '';
 
     $sql = "SELECT id FROM users WHERE email = ?";
     $stmt = $conn->prepare($sql);
@@ -37,7 +36,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $stmt = $conn->prepare($sql);
         $stmt->bind_param("sss", $email, $otp, $expires);
         if ($stmt->execute()) {
-
             $mail = new PHPMailer(true);
             try {
                 $mail->isSMTP();
@@ -48,12 +46,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
                 $mail->Port = 587;
 
-                $mail->setFrom('clinicproject12@gmail.com', 'MediBook');
+                $mail->setFrom('clinicproject12@gmail.com', 'MyAppointment');
                 $mail->addAddress($email);
-
                 $mail->isHTML(true);
-                $mail->Subject = 'Email Verification OTP';
-                $mail->Body = "Hello $name,<br><br>Your OTP for email verification is: <strong>$otp</strong><br><br>This OTP will expire in 10 minutes.<br><br>Best regards,<br>MediBook Team";
+                $mail->Subject = 'MyAppointment - Email Verification OTP';
+                $mail->Body = "Hello " . htmlspecialchars($name, ENT_QUOTES, 'UTF-8') . ",<br><br>Your MyAppointment verification code is: <strong>$otp</strong><br><br>This code will expire in 10 minutes.<br><br>Regards,<br>MyAppointment Team";
 
                 $mail->send();
                 file_put_contents('debug.log', "OTP sent to $email at " . date('Y-m-d H:i:s') . "\n", FILE_APPEND);
@@ -68,7 +65,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 header("Location: verify_otp.php");
                 exit();
             } catch (Exception $e) {
-                $error = "Failed to send OTP. Error: " . $mail->ErrorInfo;
+                $error = "Failed to send OTP. Please try again later.";
                 file_put_contents('debug.log', "Email error: " . $mail->ErrorInfo . "\n", FILE_APPEND);
                 $sql = "DELETE FROM otps WHERE email = ?";
                 $stmt = $conn->prepare($sql);
@@ -76,108 +73,108 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 $stmt->execute();
             }
         } else {
-            $error = "Failed to store OTP: " . $conn->error;
+            $error = "Failed to store verification code. Please try again.";
         }
     }
 }
-
 $conn->close();
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Register</title>
+    <meta name="theme-color" content="#0b1730">
+    <title>Create Account | MyAppointment</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-    <script src="all.js"></script>
+    <link rel="stylesheet" href="../assets/myappointment-responsive.css">
     <style>
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f3f6fc; color: #17233d; }
+        .topbar { background: #0b1730; color: white; }
+        .brand-mark { width: 38px; height: 38px; display: inline-grid; place-items: center; border-radius: 12px; background: #2563eb; }
+        .page-wrap { min-height: calc(100vh - 72px); display: grid; place-items: center; padding: 42px 18px; }
+        .signup-card { width: min(100%, 560px); background: white; border: 1px solid #e4eaf4; border-radius: 22px; padding: clamp(22px, 5vw, 38px); box-shadow: 0 18px 55px rgba(20, 42, 80, .09); }
+        .field { width: 100%; border: 1px solid #d7dfeb; border-radius: 10px; padding: 12px 14px; background: #fff; color: #17233d; outline: none; }
+        .field:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+        .primary-btn { width: 100%; border: 0; border-radius: 10px; padding: 13px 18px; background: #2563eb; color: white; font-weight: 700; cursor: pointer; }
+        .primary-btn:hover { background: #1d4ed8; }
+        .muted { color: #64748b; }
+        @media (max-width: 520px) { .page-wrap { padding: 24px 12px; } .signup-card { border-radius: 16px; } }
     </style>
 </head>
-<body class="flex justify-center items-center min-h-screen bg-gradient-to-br from-teal-100 to-white">
-    <nav class="bg-teal-700 p-4 text-white flex justify-between items-center fixed top-0 w-full z-10 shadow-md">
-        <div class="flex items-center">
-            <a href="#" class="text-xl font-bold mr-4 flex items-center">
-                <i class="fa-solid fa-briefcase-medical text-2xl mr-2"></i> MediBook
+<body>
+    <header class="topbar">
+        <nav class="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
+            <a href="../index.php" class="flex items-center gap-3 text-lg font-bold text-white no-underline">
+                <span class="brand-mark"><i class="fa-solid fa-calendar-check"></i></span>
+                <span>MyAppointment</span>
             </a>
-        </div>
-        <div>
-            <a href="index.php" class="mr-4 hover:text-teal-200">Home</a>
-            <a href="login.php" class="mr-4 hover:text-teal-200">Login</a>
-            <a href="signup.php" class="mr-4 hover:text-teal-200">Register</a>
-            <button onclick="redirectToBooking()" class="bg-white text-teal-700 py-2 px-4 rounded-md font-semibold hover:bg-teal-100 transition">
-                Book Appointment
-            </button>
-        </div>
-    </nav>
+            <div class="flex items-center gap-5 text-sm font-semibold">
+                <a href="../index.php" class="text-slate-200 hover:text-white no-underline">Home</a>
+                <a href="login.php" class="text-slate-200 hover:text-white no-underline">Log in</a>
+            </div>
+        </nav>
+    </header>
 
-    <div class="bg-white p-8 rounded-lg shadow-lg text-center w-[500px] mt-20">
-        <h2 class="text-2xl font-bold mb-4">Register</h2>
-        <form method="POST" id="signupForm" class="space-y-4">
-            <label for="name" class="block text-left font-bold">Full Name</label>
-            <input type="text" id="name" name="name" required
-                class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-gray-400">
-            <small class="text-red-500 hidden" id="nameError">Name is required</small>
-
-            <label class="block text-left font-bold">Gender</label>
-            <div class="flex justify-start items-center space-x-6">
-                <div>
-                    <input type="radio" id="male" name="gender" value="Male" class="mr-2" required>
-                    <label for="male">Male</label>
+    <main class="page-wrap">
+        <section class="signup-card">
+            <div class="mb-7 text-center">
+                <div class="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-blue-50 text-2xl text-blue-600">
+                    <i class="fa-solid fa-user-plus"></i>
                 </div>
+                <p class="mb-2 text-sm font-bold uppercase tracking-wider text-blue-600">Get started</p>
+                <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">Create your account</h1>
+                <p class="muted mt-2 text-sm">Register to book and manage your appointments.</p>
+            </div>
+
+            <?php if (!empty($error)): ?>
+                <div role="alert" class="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"><?php echo htmlspecialchars($error); ?></div>
+            <?php endif; ?>
+
+            <form method="POST" id="signupForm" class="space-y-4">
                 <div>
-                    <input type="radio" id="female" name="gender" value="Female" class="mr-2">
-                    <label for="female">Female</label>
+                    <label for="name" class="mb-1.5 block text-sm font-semibold text-slate-700">Full name</label>
+                    <input class="field" type="text" id="name" name="name" autocomplete="name" required>
+                    <small class="mt-1 hidden text-xs text-red-600" id="nameError">Please enter your name.</small>
                 </div>
-            </div>
 
-            <label for="email" class="block text-left font-bold">Email</label>
-            <input type="email" id="email" name="email" required
-                class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-gray-400">
-            <small class="text-red-500 hidden" id="emailError">Invalid email format</small>
+                <fieldset>
+                    <legend class="mb-2 block text-sm font-semibold text-slate-700">Gender</legend>
+                    <div class="flex flex-wrap gap-6">
+                        <label class="flex items-center gap-2 text-sm text-slate-700"><input type="radio" id="male" name="gender" value="Male" required> Male</label>
+                        <label class="flex items-center gap-2 text-sm text-slate-700"><input type="radio" id="female" name="gender" value="Female"> Female</label>
+                    </div>
+                </fieldset>
 
-            <label for="phone" class="block text-left font-bold">Phone Number</label>
-            <input type="tel" id="phone" name="phone" pattern="[0-9]{10}" required
-                class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-gray-400">
-            <small class="text-red-500 hidden" id="phoneError">Phone number must be 10 digits</small>
+                <div>
+                    <label for="email" class="mb-1.5 block text-sm font-semibold text-slate-700">Email address</label>
+                    <input class="field" type="email" id="email" name="email" autocomplete="email" required>
+                    <small class="mt-1 hidden text-xs text-red-600" id="emailError">Enter a valid email address.</small>
+                </div>
 
-            <label for="password" class="block text-left font-bold">Password</label>
-            <input type="password" id="password" name="password" required
-                class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-gray-400">
-            <small class="text-red-500 hidden" id="passwordError">Password must be at least 6 characters and contain at least one special character (@, #, %, _)</small>
+                <div>
+                    <label for="phone" class="mb-1.5 block text-sm font-semibold text-slate-700">Phone number</label>
+                    <input class="field" type="tel" id="phone" name="phone" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" autocomplete="tel" required>
+                    <small class="mt-1 hidden text-xs text-red-600" id="phoneError">Phone number must contain exactly 10 digits.</small>
+                </div>
 
-            <button type="submit" class="w-full bg-teal-700 text-white py-2 rounded-lg font-bold hover:bg-teal-800 transition">
-                Register
-            </button>
-        </form>
+                <div>
+                    <label for="password" class="mb-1.5 block text-sm font-semibold text-slate-700">Password</label>
+                    <input class="field" type="password" id="password" name="password" autocomplete="new-password" required>
+                    <small class="mt-1 hidden text-xs text-red-600" id="passwordError">Use at least 6 characters and include one special character (@, #, %, _).</small>
+                </div>
 
-        <p class="text-center text-gray-600 mt-4">
-            Already have an account?
-            <a href="login.php" class="text-teal-700 font-semibold hover:underline">Login</a>
-        </p>
-        <?php if (!empty($error)): ?>
-            <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative text-sm text-center mt-4">
-                <?php echo htmlspecialchars($error); ?>
-            </div>
-        <?php endif; ?>
-        <?php if (!empty($success)): ?>
-            <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative text-sm text-center mt-4">
-                <?php echo htmlspecialchars($success); ?>
-            </div>
-        <?php endif; ?>
-    </div>
+                <button type="submit" class="primary-btn">Create account <i class="fa-solid fa-arrow-right ml-2"></i></button>
+            </form>
 
-    <script>
-        function redirectToBooking() {
-            window.location.href = "login.php";
-        }
-    </script>
+            <p class="muted mt-6 text-center text-sm">Already have an account? <a href="login.php" class="font-bold text-blue-600 hover:text-blue-800">Log in</a></p>
+            <p class="mt-5 text-center text-xs text-slate-400"><i class="fa-solid fa-lock mr-1"></i> Your information is used to manage your appointments.</p>
+        </section>
+    </main>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="all.js"></script>
 </body>
 </html>
