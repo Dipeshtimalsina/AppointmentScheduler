@@ -94,6 +94,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="/assets/myappointment-responsive.css">
 </head>
 
 <body class="bg-slate-50 min-h-screen">
