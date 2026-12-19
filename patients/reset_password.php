@@ -1,210 +1,174 @@
 <?php
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
+require_once 'connectiondb.php';
+date_default_timezone_set('Asia/Kathmandu');
 
-include('connectiondb.php');
-session_start();
+$error = '';
+$success = '';
+$token = trim($_POST['token'] ?? $_GET['token'] ?? '');
+$validReset = false;
+$userId = null;
 
-$error = "";
-$success = "";
-$token = isset($_GET['token']) ? trim($_GET['token']) : '';
-$user_id = null;
-
-file_put_contents('debug.log', "Token received: $token\n", FILE_APPEND);
-
-if (empty($token)) {
-    $error = "Invalid or missing token!";
-}
-
-if ($_SERVER["REQUEST_METHOD"] != "POST" && !empty($token)) {
-    $sql = "SELECT user_id, expires FROM password_resets WHERE token = ?";
-    $stmt = $conn->prepare($sql);
-    if ($stmt === false) {
-        $error = "Database error: Unable to prepare statement. " . $conn->error;
-        file_put_contents('debug.log', "Prepare error: " . $conn->error . "\n", FILE_APPEND);
-    } else {
-        $stmt->bind_param("s", $token);
+if ($token !== '' && preg_match('/^[a-f0-9]{64}$/', $token)) {
+    $stmt = $conn->prepare("SELECT user_id, expires FROM password_resets WHERE token = ? LIMIT 1");
+    if ($stmt) {
+        $stmt->bind_param('s', $token);
         $stmt->execute();
-        $result = $stmt->get_result();
+        $resetRecord = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
 
-        if ($result->num_rows > 0) {
-            $row = $result->fetch_assoc();
-            $user_id = $row['user_id'];
-            $expires = strtotime($row['expires']);
-            $current_time = time();
-
-            file_put_contents('debug.log', "Token found: user_id=$user_id, expires=" . date('Y-m-d H:i:s', $expires) . ", current_time=" . date('Y-m-d H:i:s', $current_time) . "\n", FILE_APPEND);
-
-            if ($expires < $current_time) {
-                $error = "This password reset link has expired!";
-
-                $sql_delete = "DELETE FROM password_resets WHERE token = ?";
-                $stmt_delete = $conn->prepare($sql_delete);
-                $stmt_delete->bind_param("s", $token);
-                $stmt_delete->execute();
+        if ($resetRecord && strtotime($resetRecord['expires']) >= time()) {
+            $validReset = true;
+            $userId = (int)$resetRecord['user_id'];
+        } elseif ($resetRecord) {
+            $delete = $conn->prepare("DELETE FROM password_resets WHERE token = ?");
+            if ($delete) {
+                $delete->bind_param('s', $token);
+                $delete->execute();
+                $delete->close();
             }
+            $error = 'This password reset link has expired. Please request a new one.';
         } else {
-            $error = "Invalid token!";
-            file_put_contents('debug.log', "No token found in database\n", FILE_APPEND);
+            $error = 'This password reset link is invalid or has already been used.';
         }
-    }
-}
-
-if ($_SERVER["REQUEST_METHOD"] == "POST" && empty($error)) {
-    $new_password = $_POST['new_password'];
-    $confirm_password = $_POST['confirm_password'];
-    $token = $_POST['token'];
-    $user_id = $_POST['user_id'];
-
-    if ($new_password !== $confirm_password) {
-        $error = "Passwords do not match!";
-    } elseif (strlen($new_password) < 6) {
-        $error = "Password must be at least 6 characters long!";
     } else {
-        $hashed_password = password_hash($new_password, PASSWORD_DEFAULT);
+        error_log('MyAppointment reset token lookup prepare failed: ' . $conn->error);
+        $error = 'We could not verify this link. Please try again later.';
+    }
+} else {
+    $error = 'This password reset link is invalid or missing.';
+}
 
-        $sql = "UPDATE users SET password = ? WHERE id = ?";
-        $stmt = $conn->prepare($sql);
-        if ($stmt === false) {
-            $error = "Database error: Unable to prepare statement. " . $conn->error;
-        } else {
-            $stmt->bind_param("si", $hashed_password, $user_id);
-            if ($stmt->execute()) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $validReset) {
+    $newPassword = $_POST['new_password'] ?? '';
+    $confirmPassword = $_POST['confirm_password'] ?? '';
 
-                $sql_delete = "DELETE FROM password_resets WHERE token = ?";
-                $stmt_delete = $conn->prepare($sql_delete);
-                $stmt_delete->bind_param("s", $token);
-                $stmt_delete->execute();
-
-                $success = "Your password has been successfully reset! Please <a href='login.php' class='text-teal-700 font-semibold hover:underline'>login</a> with your new password.";
-            } else {
-                $error = "Failed to update password: " . $stmt->error;
+    if ($newPassword !== $confirmPassword) {
+        $error = 'Passwords do not match.';
+    } elseif (strlen($newPassword) < 6) {
+        $error = 'Password must be at least 6 characters long.';
+    } else {
+        $hashedPassword = password_hash($newPassword, PASSWORD_DEFAULT);
+        $conn->begin_transaction();
+        try {
+            $update = $conn->prepare("UPDATE users SET password = ? WHERE id = ?");
+            if (!$update) {
+                throw new RuntimeException('Could not prepare password update.');
             }
+            $update->bind_param('si', $hashedPassword, $userId);
+            $update->execute();
+            if ($update->affected_rows < 0) {
+                throw new RuntimeException('Password update failed.');
+            }
+            $update->close();
+
+            $delete = $conn->prepare("DELETE FROM password_resets WHERE token = ?");
+            if (!$delete) {
+                throw new RuntimeException('Could not prepare reset token deletion.');
+            }
+            $delete->bind_param('s', $token);
+            $delete->execute();
+            $delete->close();
+
+            $conn->commit();
+            $validReset = false;
+            $success = 'Your password has been reset successfully. You can now log in.';
+        } catch (Throwable $exception) {
+            $conn->rollback();
+            error_log('MyAppointment password reset failed: ' . $exception->getMessage());
+            $error = 'We could not update your password. Please try again.';
         }
     }
 }
-
 $conn->close();
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>MediBook - Reset Password</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0b1730">
+    <title>Reset Password | MyAppointment</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="../assets/myappointment-responsive.css">
     <style>
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-        .password-wrapper {
-            position: relative;
-        }
-        .toggle-password {
-            position: absolute;
-            top: 50%;
-            right: 15px;
-            transform: translateY(-50%);
-            cursor: pointer;
-            color: #718096;
-        }
-        .toggle-password:hover {
-            color: #2c7a7b;
-        }
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f3f6fc; color: #17233d; }
+        .topbar { background: #0b1730; color: #fff; }
+        .brand-mark { width: 38px; height: 38px; display: inline-grid; place-items: center; border-radius: 12px; background: #2563eb; }
+        .page-wrap { min-height: calc(100vh - 72px); display: grid; place-items: center; padding: 36px 16px; }
+        .auth-card { width: min(100%, 470px); background: #fff; border: 1px solid #e4eaf4; border-radius: 22px; padding: clamp(24px, 5vw, 40px); box-shadow: 0 18px 55px rgba(20,42,80,.09); }
+        .field { width: 100%; min-height: 48px; border: 1px solid #d7dfeb; border-radius: 10px; padding: 12px 14px; outline: none; }
+        .field:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+        .primary-btn { width: 100%; border: 0; border-radius: 10px; padding: 13px 18px; background: #2563eb; color: #fff; font-weight: 700; cursor: pointer; }
+        .primary-btn:hover { background: #1d4ed8; }
+        .password-wrap { position: relative; }
+        .password-wrap input { padding-right: 48px; }
+        .toggle-password { position: absolute; top: 50%; right: 16px; transform: translateY(-50%); color: #64748b; cursor: pointer; }
+        @media(max-width:520px) { .page-wrap { padding: 22px 12px; } .auth-card { border-radius: 16px; } }
     </style>
 </head>
-<body class="bg-gradient-to-br from-teal-100 to-white min-h-screen">
-    <nav class="bg-teal-700 p-4 text-white flex justify-between items-center fixed top-0 w-full z-10 shadow-md">
-        <div class="flex items-center">
-            <a href="../index.php" class="text-xl font-bold mr-4 flex items-center">
-                <i class="fa-solid fa-briefcase-medical text-2xl mr-2"></i> MediBook
-            </a>
-        </div>
-        <div>
-            <a href="../index.php" class="mr-4 hover:text-teal-200">Home</a>
-            <a href="login.php" class="mr-4 hover:text-teal-200">Login</a>
-            <a href="signup.php" class="mr-4 hover:text-teal-200">Register</a>
-            <button onclick="redirectToBooking()" class="bg-white text-teal-700 py-2 px-4 rounded-md font-semibold hover:bg-teal-100 transition">
-                Book Appointment
-            </button>
+<body>
+<header class="topbar">
+    <nav class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4">
+        <a href="../index.php" class="flex items-center gap-3 text-lg font-bold text-white no-underline">
+            <span class="brand-mark"><i class="fa-solid fa-calendar-check"></i></span><span>MyAppointment</span>
+        </a>
+        <div class="flex items-center gap-4 text-sm font-semibold">
+            <a href="../index.php" class="text-slate-200 hover:text-white no-underline">Home</a>
+            <a href="login.php" class="text-slate-200 hover:text-white no-underline">Log in</a>
         </div>
     </nav>
-
-    <!-- Reset Password Form -->
-    <div class="flex justify-center items-center min-h-screen">
-        <div class="bg-white p-10 rounded-2xl shadow-xl w-full max-w-md mt-16">
-            <h2 class="text-3xl font-extrabold text-teal-700 mb-6 text-center">Reset Password</h2>
-
-            <?php if (!empty($error)): ?>
-                <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative text-sm text-center mb-4">
-                    <?php echo htmlspecialchars($error); ?>
-                </div>
-            <?php endif; ?>
-
-            <?php if (!empty($success)): ?>
-                <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative text-sm text-center mb-4">
-                    <?php echo $success; ?>
-                </div>
-            <?php else: ?>
-                <form method="POST" class="space-y-5" id="resetPasswordForm">
-                    <div class="password-wrapper">
-                        <input type="password"name="new_password"placeholder="New Password"required id="newPassword" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500" />
-                        <i class="fa-solid fa-eye toggle-password"id="toggleNewPassword"title="Show/Hide Password"onclick="togglePasswordVisibility('newPassword', 'toggleNewPassword')" ></i>
-                    </div>
-                    <div class="password-wrapper">
-                        <input
-                            type="password"
-                            name="confirm_password"
-                            placeholder="Confirm Password"
-                            required
-                            id="confirmPassword"
-                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
-                        />
-                        <i
-                            class="fa-solid fa-eye toggle-password"
-                            id="toggleConfirmPassword"
-                            title="Show/Hide Password"
-                            onclick="togglePasswordVisibility('confirmPassword', 'toggleConfirmPassword')"
-                        ></i>
-                    </div>
-                    <input type="hidden" name="token" value="<?php echo htmlspecialchars($token); ?>">
-                    <input type="hidden" name="user_id" value="<?php echo htmlspecialchars($user_id); ?>">
-                    <button
-                        type="submit"
-                        class="w-full bg-teal-700 text-white py-3 rounded-lg font-semibold hover:bg-teal-800 transition"
-                    >
-                        Reset Password
-                    </button>
-                    <p class="text-center text-gray-600">
-                        Remembered your password?
-                        <a href="login.php" class="text-teal-700 font-semibold hover:underline">Login</a>
-                    </p>
-                </form>
-            <?php endif; ?>
+</header>
+<main class="page-wrap">
+    <section class="auth-card">
+        <div class="mb-7 text-center">
+            <div class="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-2xl bg-blue-50 text-2xl text-blue-600"><i class="fa-solid fa-lock"></i></div>
+            <p class="mb-2 text-sm font-bold uppercase tracking-wider text-blue-600">Account security</p>
+            <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">Set a new password</h1>
+            <p class="mt-3 text-sm leading-6 text-slate-500">Choose a new password for your MyAppointment account.</p>
         </div>
-    </div>
-
-    <script>
-        function redirectToBooking() {
-            window.location.href = "login.php";
-        }
-
-        function togglePasswordVisibility(inputId, toggleId) {
-            const passwordInput = document.getElementById(inputId);
-            const toggleIcon = document.getElementById(toggleId);
-            if (passwordInput.type === 'password') {
-                passwordInput.type = 'text';
-                toggleIcon.classList.remove('fa-eye');
-                toggleIcon.classList.add('fa-eye-slash');
-            } else {
-                passwordInput.type = 'password';
-                toggleIcon.classList.remove('fa-eye-slash');
-                toggleIcon.classList.add('fa-eye');
-            }
-        }
-    </script>
+        <?php if ($error !== ''): ?>
+            <div role="alert" class="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"><?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></div>
+        <?php endif; ?>
+        <?php if ($success !== ''): ?>
+            <div role="status" class="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700"><?php echo htmlspecialchars($success, ENT_QUOTES, 'UTF-8'); ?></div>
+            <a href="login.php" class="primary-btn mt-5 block text-center no-underline">Go to login</a>
+        <?php elseif ($validReset): ?>
+            <form method="POST" class="space-y-4" id="resetPasswordForm">
+                <input type="hidden" name="token" value="<?php echo htmlspecialchars($token, ENT_QUOTES, 'UTF-8'); ?>">
+                <div class="password-wrap">
+                    <label for="newPassword" class="mb-2 block text-sm font-semibold text-slate-700">New password</label>
+                    <input class="field" type="password" name="new_password" id="newPassword" autocomplete="new-password" minlength="6" required>
+                    <i class="fa-solid fa-eye toggle-password" data-target="newPassword" aria-label="Show password" role="button" tabindex="0"></i>
+                </div>
+                <div class="password-wrap">
+                    <label for="confirmPassword" class="mb-2 block text-sm font-semibold text-slate-700">Confirm new password</label>
+                    <input class="field" type="password" name="confirm_password" id="confirmPassword" autocomplete="new-password" minlength="6" required>
+                    <i class="fa-solid fa-eye toggle-password" data-target="confirmPassword" aria-label="Show password" role="button" tabindex="0"></i>
+                </div>
+                <button type="submit" class="primary-btn">Update password <i class="fa-solid fa-arrow-right ml-2"></i></button>
+            </form>
+        <?php else: ?>
+            <a href="forgot_password.php" class="primary-btn mt-5 block text-center no-underline">Request a new reset link</a>
+        <?php endif; ?>
+        <p class="mt-6 text-center text-sm text-slate-500">Remembered your password? <a href="login.php" class="font-bold text-blue-600 hover:text-blue-800">Log in</a></p>
+    </section>
+</main>
+<script>
+document.querySelectorAll('.toggle-password').forEach(function(toggle) {
+    function flip() {
+        const input = document.getElementById(toggle.dataset.target);
+        if (!input) return;
+        input.type = input.type === 'password' ? 'text' : 'password';
+        toggle.classList.toggle('fa-eye');
+        toggle.classList.toggle('fa-eye-slash');
+    }
+    toggle.addEventListener('click', flip);
+    toggle.addEventListener('keydown', function(event) {
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); flip(); }
+    });
+});
+</script>
 </body>
 </html>
