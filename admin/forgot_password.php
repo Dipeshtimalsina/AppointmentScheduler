@@ -261,6 +261,7 @@ $admin_name_display = "Admin";
             }
         }
     </style>
+    <link rel="stylesheet" href="../assets/myappointment-responsive.css">
 </head>
 
 <body class="min-h-screen flex">
