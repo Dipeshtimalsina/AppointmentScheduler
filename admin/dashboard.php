@@ -447,6 +447,7 @@ if (isset($_GET['download_csv'])) {
             }
         }
     </style>
+    <link rel="stylesheet" href="/assets/myappointment-responsive.css">
 </head>
 
 <body class="min-h-screen flex font-sans">
