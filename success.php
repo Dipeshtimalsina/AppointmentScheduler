@@ -117,12 +117,16 @@ $stmt->bind_param("issss",
     http_response_code(400);
     ?>
     <!DOCTYPE html>
-    <html>
+    <html lang="en">
     <head>
-        <title>Payment Error</title>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="theme-color" content="#0b1730">
+        <title>Payment Error | MyAppointment</title>
+        <link rel="stylesheet" href="assets/myappointment-responsive.css">
         <style>
-            body { font-family: Arial, sans-serif; line-height: 1.6; max-width: 600px; margin: 0 auto; padding: 20px; }
-            .error-box { border: 1px solid #e74c3c; background: #fdecea; padding: 20px; border-radius: 5px; }
+            body { font-family: system-ui, sans-serif; line-height: 1.6; max-width: 600px; width: calc(100% - 28px); margin: 40px auto; padding: 20px; color:#17233d; }
+            .error-box { border: 1px solid #fecaca; background: #fef2f2; padding: clamp(18px,4vw,28px); border-radius: 16px; overflow-wrap:anywhere; }
         </style>
     </head>
     <body>
