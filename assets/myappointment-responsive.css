@@ -1,0 +1,68 @@
+/* MyAppointment shared responsive refinements */
+:root {
+    color-scheme: light;
+    --ma-blue: #2563eb;
+    --ma-ink: #10234b;
+}
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { max-width: 100%; overflow-x: hidden; }
+img, svg, video, canvas { max-width: 100%; }
+button, input, select, textarea { font: inherit; }
+input, select, textarea { min-width: 0; max-width: 100%; }
+button, a { -webkit-tap-highlight-color: transparent; }
+a, button { touch-action: manipulation; }
+table { border-collapse: collapse; }
+main, section, article, aside { min-width: 0; }
+.content-card, .section-card, .stat-card, .login-card, .chart-container { min-width: 0; }
+.overflow-x-auto { max-width: 100%; -webkit-overflow-scrolling: touch; }
+:focus-visible { outline: 3px solid rgba(37,99,235,.45); outline-offset: 2px; }
+@media (max-width: 767px) {
+    body { font-size: 15px; }
+    .dashboard-layout { display: flex; flex-direction: column; min-height: 100vh; }
+    .dashboard-layout > aside, body > aside {
+        width: 100% !important;
+        min-width: 0;
+        min-height: auto !important;
+        padding: 18px !important;
+        position: relative;
+    }
+    .dashboard-layout > main, body > main {
+        width: 100%;
+        padding: 18px !important;
+    }
+    .sidebar-menu, .sidebar-nav, aside nav {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .sidebar-menu li, .sidebar-nav > a, aside nav > a { min-width: 0; }
+    .sidebar-menu a, .sidebar-nav a, aside nav > a, .sidebar-link {
+        min-height: 44px;
+        padding: 10px !important;
+        font-size: 13px;
+        overflow-wrap: anywhere;
+    }
+    .sidebar-menu .logout-item, .sidebar-nav .logout-link, aside nav > .logout-link {
+        grid-column: 1 / -1;
+    }
+    .avatar-circle { width: 58px !important; height: 58px !important; margin-bottom: 10px !important; }
+    .avatar-circle i { font-size: 1.6rem !important; }
+    .page-heading { font-size: 22px !important; line-height: 1.25; }
+    .content-card, .section-card, .chart-container { padding: 16px !important; }
+    .stat-card { padding: 16px !important; min-height: 0 !important; }
+    .stat-number { font-size: 25px !important; }
+    .flex.flex-wrap { row-gap: 12px; }
+    .login-card { width: min(100% - 28px, 30rem) !important; margin-left: auto; margin-right: auto; }
+    .navbar .max-w-7xl { gap: 12px; }
+}
+@media (max-width: 420px) {
+    .sidebar-menu, .sidebar-nav, aside nav { grid-template-columns: 1fr; }
+    .sidebar-menu .logout-item, .sidebar-nav .logout-link, aside nav > .logout-link { grid-column: auto; }
+    .page-heading { font-size: 20px !important; }
+    .content-card, .section-card, .chart-container { padding: 13px !important; }
+    .dashboard-layout > main, body > main { padding: 14px !important; }
+    .navbar-brand-text { font-size: 16px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
