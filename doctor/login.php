@@ -157,6 +157,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             }
         }
     </style>
+    <link rel="stylesheet" href="/assets/myappointment-responsive.css">
 </head>
 
 <body class="min-h-screen">
