@@ -27,15 +27,17 @@ if ($appointment_id > 0) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>View Comments</title>
+    <title>Doctor's Comment | MyAppointment</title>
+    <meta name="theme-color" content="#0b1730">
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="../assets/myappointment-responsive.css">
 </head>
-<body class="bg-gray-50 p-6">
+<body class="bg-slate-50 p-4 sm:p-6">
     <div class="max-w-4xl mx-auto">
         <h1 class="text-2xl font-bold text-gray-800 mb-6">Doctor's Comment</h1>
         <div class="bg-white rounded-lg shadow-md p-6">
             <p class="text-gray-700"><?= htmlspecialchars($comment) ?></p>
-            <a href="dash.php?page=notifications" class="mt-4 inline-block bg-teal-500 hover:bg-teal-700 text-white font-medium py-2 px-4 rounded text-sm">Back to Notifications</a>
+            <a href="dash.php?page=notifications" class="mt-4 inline-block bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded text-sm">Back to Notifications</a>
         </div>
     </div>
 </body>
